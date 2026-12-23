@@ -27,6 +27,7 @@
 #   bash install.sh --with fennel      Fennel Cherenkov light yields (Python)
 #   bash install.sh --with astro       all three Python packages above
 #   bash install.sh --with devsim      DEVSIM semiconductor device (TCAD) simulator (Python)
+#   bash install.sh --with madgraph7   MadGraph7 collider event generator (with MadSpace, MadBoard)
 
 set -eo pipefail
 
@@ -51,9 +52,10 @@ WITH_MCEQ=0
 WITH_CHROMO=0
 WITH_FENNEL=0
 WITH_DEVSIM=0
+WITH_MADGRAPH7=0
 DEVSIM_VERSION="${DEVSIM_VERSION:-2.11.2}"
 FENNEL_URL="https://github.com/MeighenBergerS/fennel/archive/refs/tags/v2.1.0.tar.gz"
-EXTRAS="genie, gseagen, corsika8, crmc, nuwro, nucdeex, prometheus, garfield, oscprob, prob3pp, nucraft, oscillation, mceq, chromo, fennel, astro, devsim or all"
+EXTRAS="genie, gseagen, corsika8, crmc, nuwro, nucdeex, prometheus, garfield, oscprob, prob3pp, nucraft, oscillation, mceq, chromo, fennel, astro, devsim, madgraph7 or all"
 
 add_extra() {
     case "$1" in
@@ -73,8 +75,9 @@ add_extra() {
         chromo)     WITH_CHROMO=1 ;;
         fennel)     WITH_FENNEL=1 ;;
         devsim)     WITH_DEVSIM=1 ;;
+        madgraph7)  WITH_MADGRAPH7=1 ;;
         astro)      for e in mceq chromo fennel; do add_extra "$e"; done ;;
-        all)        for e in genie gseagen corsika8 crmc nuwro nucdeex prometheus garfield oscillation astro devsim; do add_extra "$e"; done ;;
+        all)        for e in genie gseagen corsika8 crmc nuwro nucdeex prometheus garfield oscillation astro devsim madgraph7; do add_extra "$e"; done ;;
         *) echo "Unknown extra: $1 (choose $EXTRAS)"; exit 1 ;;
     esac
 }
@@ -162,7 +165,7 @@ conda activate "$ENV_NAME"
 
 # Extras installed by an earlier run stay installed and are kept up to date, so a
 # plain 'bash install.sh' after 'git pull' never drops or breaks one of them.
-for e in genie gseagen corsika8 crmc nuwro nucdeex prometheus garfield oscprob prob3pp nucraft; do
+for e in genie gseagen corsika8 crmc nuwro nucdeex prometheus garfield oscprob prob3pp nucraft madgraph7; do
     if [ -d "$CONDA_PREFIX/opt/$e" ]; then add_extra "$e"; fi
 done
 for pair in mceq:MCEq chromo:chromo fennel:fennel devsim:devsim; do
@@ -261,6 +264,10 @@ fi
 if [ "$WITH_GARFIELD" = 1 ]; then
     say "Building Garfield++"
     bash "$REPO_DIR/scripts/build_garfield.sh" "${REBUILD_ARGS[@]}"
+fi
+if [ "$WITH_MADGRAPH7" = 1 ]; then
+    say "Installing MadGraph7"
+    bash "$REPO_DIR/scripts/build_madgraph7.sh" "${REBUILD_ARGS[@]}"
 fi
 
 # Re-activate so the activation hooks written by the build scripts take effect.

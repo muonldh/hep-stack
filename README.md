@@ -6,8 +6,8 @@
 One command to install a general high energy physics software environment on Linux or Windows (WSL):
 ROOT, Geant4, Pythia 8, LHAPDF, the Scikit-HEP Python analysis tools and a machine-learning stack.
 Field-specific codes are optional extras you add with `--with`: the GENIE and NuWro neutrino
-generators, Garfield++, CORSIKA 8, gSeaGen, NucDeEx, CRMC, Prometheus, MCEq, chromo, Fennel, and
-the OscProb, Prob3++ and NuCraft oscillation codes.
+generators, the MadGraph7 collider event generator, Garfield++, DEVSIM, CORSIKA 8, gSeaGen, NucDeEx,
+CRMC, Prometheus, MCEq, chromo, Fennel, and the OscProb, Prob3++ and NuCraft oscillation codes.
 
 No compiling ROOT for an hour, no sudo, no editing paths by hand.
 
@@ -33,6 +33,7 @@ No compiling ROOT for an hour, no sudo, no editing paths by hand.
 | [MCEq](https://github.com/afedynitch/MCEq), optional | Atmospheric lepton fluxes (Matrix Cascade Equations) | `bash install.sh --with mceq` (PyPI) |
 | [chromo](https://github.com/impy-project/chromo), optional | EPOS, QGSJet, Sibyll, DPMJET, Pythia and UrQMD from Python | `bash install.sh --with chromo` (PyPI) |
 | [Fennel](https://github.com/MeighenBergerS/fennel) (2.1.0), optional | Cherenkov light yields of particles and showers | `bash install.sh --with fennel` (from GitHub); also added by `--with prometheus` |
+| [MadGraph7](https://madgraph.org) (1.0.0), optional | Collider event generation at LO and NLO, with GPU and machine-learning (MadNIS) acceleration | `bash install.sh --with madgraph7`; release installed by `scripts/build_madgraph7.sh`, with MadSpace and [MadBoard](https://github.com/MadGraphTeam/MadBoard) |
 | [DEVSIM](https://devsim.org) (2.11.2), optional | Semiconductor device (TCAD) simulation: potentials, fields and currents in silicon sensors | `bash install.sh --with devsim` (PyPI) |
 | Apache Parquet (pyarrow), yaml-cpp, HDF5 (h5py), HepMC3 | Data formats | conda-forge packages |
 | scikit-learn, XGBoost, PyTorch, torchvision, PyTorch Geometric, JAX | Machine learning (see below) | conda-forge packages |
@@ -113,7 +114,7 @@ Expected output:
 12 passed, 0 failed
 ```
 
-Optional extras add their own checks: with `--with all` the result is `37 passed, 0 failed`. With CORSIKA 8 installed, the check
+Optional extras add their own checks: with `--with all` the result is `38 passed, 0 failed`. With CORSIKA 8 installed, the check
 runs a small air shower and configures its examples, which adds about a minute.
 
 If a later `bash install.sh` updates ROOT to a new version, the installer rebuilds GENIE and the other packages compiled against ROOT automatically.
@@ -324,6 +325,44 @@ cd ~/devsim-examples/capacitance && python cap1d.py
 For its linear solvers it uses the Intel MKL that PyTorch brings into the environment. Documentation:
 [devsim.net](https://devsim.net), questions: [forum.devsim.org](https://forum.devsim.org).
 
+## MadGraph7 (optional)
+
+MadGraph7 is the successor of MadGraph5_aMC@NLO. It generates parton-level events for any
+process at a collider (LO, and NLO matched to a parton shower), with vectorised CPU and GPU
+matrix elements and neural importance sampling (MadNIS).
+
+```bash
+bash install.sh --with madgraph7
+```
+
+This installs the v1.0.0 release in `$MG7_DIR` (`$CONDA_PREFIX/opt/madgraph7`), set up to use
+the environment's LHAPDF, together with MadSpace (its phase-space library), the default PDF
+set (NNPDF40_lo_as_01180) and MadBoard. The command `mg7` starts MadGraph7 from any folder,
+and the process folders it makes go into the current folder:
+
+```bash
+mkdir -p ~/mg7-runs && cd ~/mg7-runs
+mg7
+```
+
+At the MadGraph7 prompt, a first run (top-quark pairs at the LHC):
+
+```
+generate p p > t t~
+output ttbar
+launch ttbar
+```
+
+Type `tutorial` at the prompt for a guided walkthrough. The events are in
+`ttbar/Events/run_01`. For a standard `.lhe` file, enter `set output_format lhe` before the
+run starts; the environment's Pythia 8 can then shower it. To follow runs in a web browser,
+run `madboard` in `~/mg7-runs` (on WSL, open the address it prints in a Windows browser).
+
+MadGraph7's own `install` command adds what this installer leaves out, such as its Pythia 8
+interface, Delphes and the AmpliCol backend; GPU mode needs an NVIDIA or AMD GPU with CUDA or
+ROCm. Documentation: [mg7.readthedocs.io](https://mg7.readthedocs.io). To install another
+release: `MG7_VERSION=<version> bash scripts/build_madgraph7.sh --rebuild`.
+
 ## Machine learning
 
 | Model | Package | Example |
@@ -420,6 +459,7 @@ mkdir build && cd build && cmake .. && make && ./gem
 | Neutrino interactions, GeV scale | GENIE (`gevgen`, `gevgen_atmo`), NuWro | atmospheric fluxes as input tables (MCEq can produce them) |
 | Nuclear de-excitation | NucDeEx | added to GENIE or NuWro output files |
 | Neutrino interactions in a telescope, up to EeV | gSeaGen, Prometheus (LeptonInjector) | gSeaGen is built on the same GENIE |
+| Collider processes, parton level | MadGraph7 | its `.lhe` output is showered by Pythia 8 |
 | Charge drift and signals in gas or silicon detectors | Garfield++ | stand-alone; its Geant4 interface example shows how to combine it with Geant4 |
 | Lepton propagation and light in water or ice | PROPOSAL, Fennel, Hyperion | used inside Prometheus; PROPOSAL also on its own |
 | Oscillation weights | OscProb, Prob3++, NuCraft | applied to GENIE or gSeaGen events afterwards |
@@ -479,5 +519,5 @@ The optional extras are tested separately by [extras-test](.github/workflows/ext
 ## License
 
 The scripts in this repository are released under the [MIT License](LICENSE).
-ROOT, Geant4, Pythia, LHAPDF, GENIE, OscProb, Prob3++, CORSIKA 8, gSeaGen, APFEL, CRMC, chromo, MCEq, NuWro, NucDeEx, Prometheus, PROPOSAL, LeptonInjector, LeptonWeighter, Fennel, Garfield++, DEVSIM and NuCraft are separate projects under their own licenses.
+ROOT, Geant4, Pythia, LHAPDF, GENIE, OscProb, Prob3++, CORSIKA 8, gSeaGen, APFEL, CRMC, chromo, MCEq, NuWro, NucDeEx, Prometheus, PROPOSAL, LeptonInjector, LeptonWeighter, Fennel, Garfield++, DEVSIM, MadGraph7 and NuCraft are separate projects under their own licenses.
 If you use them in published work, cite them as their authors request.
