@@ -21,6 +21,23 @@ has_module() {
     python -c "import importlib.util, sys; sys.exit(importlib.util.find_spec('$1') is None)" 2>/dev/null
 }
 
+# MadGraph7: generate 1000 e+ e- > mu+ mu- events at 1 TeV and check the cross section
+# (about 0.104 pb with the default SM parameters).
+madgraph7_ok() {
+    local tmp xs; tmp="$(mktemp -d)"
+    printf 'set automatic_html_opening False\ngenerate e+ e- > mu+ mu-\noutput eemumu\nlaunch eemumu\nset nevents 1000\n' > "$tmp/cmd.txt"
+    if ! (cd "$tmp" && timeout 900 mg7 cmd.txt) > "$tmp/log" 2>&1; then
+        tail -n 1 "$tmp/log"; rm -rf "$tmp"; return 1
+    fi
+    xs="$(grep -o 'Original cross-section: [0-9.eE+-]*' "$tmp/log" | awk '{print $3}')"
+    rm -rf "$tmp"
+    if [ -n "$xs" ] && awk -v x="$xs" 'BEGIN { exit !(x > 0.095 && x < 0.115) }'; then
+        echo "ee > mumu: $xs pb"
+    else
+        echo "ee > mumu cross section ${xs:-missing} (expected about 0.104 pb)"; return 1
+    fi
+}
+
 # CORSIKA 8: run a small proton shower (100 GeV) and check that particles reach the ground.
 corsika8_shower_ok() {
     local tmp; tmp="$(mktemp -d)"
@@ -130,6 +147,9 @@ if [ -d "$CONDA_PREFIX/opt/prometheus" ]; then
 fi
 if [ -d "$CONDA_PREFIX/opt/garfield" ]; then
     check "Garfield++" python -c "import ROOT; assert ROOT.gSystem.Load('libGarfield') >= 0; g = ROOT.Garfield.MediumMagboltz('ar', 90., 'co2', 10.); import os; assert os.path.isdir(os.environ['HEED_DATABASE']); print('gas', g.GetName())"
+fi
+if [ -d "$CONDA_PREFIX/opt/madgraph7" ]; then
+    check "MadGraph7"  madgraph7_ok
 fi
 if [ -d "$CONDA_PREFIX/opt/nucraft" ]; then
     check "NuCraft"   python -c "import NuCraft; print(NuCraft.__file__)"
