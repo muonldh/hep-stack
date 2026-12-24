@@ -194,6 +194,14 @@ fi
 mkdir -p "$CONDA_PREFIX/opt"
 echo "$ROOT_NOW" > "$ROOT_FILE"
 
+# LeptonInjector and LeptonWeighter (Prometheus) link Boost.Python and HDF5. If an
+# environment update moved those to new versions, they no longer import: rebuild them.
+if [ -f "$CONDA_PREFIX/opt/prometheus/.built" ] \
+   && ! python -c "import LeptonInjector, LeptonWeighter" >/dev/null 2>&1; then
+    say "Boost or HDF5 changed: rebuilding Prometheus (LeptonInjector, LeptonWeighter)"
+    rm -f "$CONDA_PREFIX/opt/prometheus/.built"
+fi
+
 # --- 3. GENIE (optional) -----------------------------------------------------
 # For gSeaGen's ultra-high-energy neutrinos GENIE needs APFEL: build it first, so
 # GENIE is compiled with it in one go.
