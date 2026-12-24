@@ -67,10 +67,10 @@ rm -rf "$TMP"
 step "installing MadSpace (phase-space library)"
 CMD="$(mktemp)"
 echo "install madspace --bin" > "$CMD"
-if ! (cd "$DIR" && ./bin/madgraph "$CMD") || ! ls "$DIR"/madspace/install/madspace >/dev/null 2>&1; then
+if ! (cd "$DIR" && ./bin/madgraph "$CMD" < /dev/null) || ! ls "$DIR"/madspace/install/madspace >/dev/null 2>&1; then
     echo "The prebuilt MadSpace did not install; building it from source (a few minutes)."
     echo "install madspace --source" > "$CMD"
-    (cd "$DIR" && ./bin/madgraph "$CMD")
+    (cd "$DIR" && ./bin/madgraph "$CMD" < /dev/null)
 fi
 rm -f "$CMD"
 ls "$DIR"/madspace/install/madspace >/dev/null 2>&1 || { echo "ERROR: MadSpace was not installed."; exit 1; }
@@ -126,7 +126,7 @@ echo "unset MG7_DIR" > "$P/etc/conda/deactivate.d/madgraph7.sh"
 step "testing (e+ e- > mu+ mu- at 1 TeV, 1000 events)"
 T="$(mktemp -d)"
 printf 'set automatic_html_opening False\ngenerate e+ e- > mu+ mu-\noutput eemumu\nlaunch eemumu\nset nevents 1000\n' > "$T/cmd.txt"
-(cd "$T" && "$P/bin/mg7" cmd.txt > log 2>&1) || { tail -n 30 "$T/log"; echo "ERROR: the MadGraph7 test run failed."; exit 1; }
+(cd "$T" && "$P/bin/mg7" cmd.txt < /dev/null > log 2>&1) || { tail -n 30 "$T/log"; echo "ERROR: the MadGraph7 test run failed."; exit 1; }
 XS="$(grep -o 'Original cross-section: [0-9.eE+-]*' "$T/log" | awk '{print $3}')"
 rm -rf "$T"
 [ -n "$XS" ] || { echo "ERROR: the MadGraph7 test run gave no cross section."; exit 1; }

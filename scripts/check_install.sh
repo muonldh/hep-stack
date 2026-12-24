@@ -26,7 +26,8 @@ has_module() {
 madgraph7_ok() {
     local tmp xs; tmp="$(mktemp -d)"
     printf 'set automatic_html_opening False\ngenerate e+ e- > mu+ mu-\noutput eemumu\nlaunch eemumu\nset nevents 1000\n' > "$tmp/cmd.txt"
-    if ! (cd "$tmp" && timeout 900 mg7 cmd.txt) > "$tmp/log" 2>&1; then
+    # --foreground and </dev/null: started from a terminal, MadGraph7 must not wait on the keyboard.
+    if ! (cd "$tmp" && timeout --foreground 900 mg7 cmd.txt < /dev/null) > "$tmp/log" 2>&1; then
         tail -n 1 "$tmp/log"; rm -rf "$tmp"; return 1
     fi
     xs="$(grep -o 'Original cross-section: [0-9.eE+-]*' "$tmp/log" | awk '{print $3}')"
